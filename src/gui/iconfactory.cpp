@@ -221,13 +221,37 @@ void replaceColor(QPixmap *pix, const QColor &targetColor)
 
 void disableIcon(QPixmap *pix)
 {
+    const auto ratio = pixelRatio(pix);
+    pix->setDevicePixelRatio(1);
+
     QPixmap pix2(pix->size());
     pix2.fill(Qt::transparent);
     {
         QPainter p(&pix2);
-        p.setOpacity(0.7);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setRenderHint(QPainter::SmoothPixmapTransform);
+
+        // Dim the icon so the disabled state differs from the normal one.
+        p.setOpacity(0.45);
         p.drawPixmap(0, 0, *pix);
+        p.setOpacity(1);
+
+        // Add a red slash to make the disabled state obvious even in tiny
+        // tray icon sizes.
+        const qreal w = pix2.width();
+        const qreal h = pix2.height();
+        const qreal side = qMin(w, h);
+        const qreal margin = side * 0.1;
+
+        QPen pen(QColor(220, 40, 40));
+        pen.setWidthF(qMax(1.0, side * 0.14));
+        pen.setCapStyle(Qt::RoundCap);
+        p.setPen(pen);
+
+        p.drawLine(QPointF(margin, h - margin), QPointF(w - margin, margin));
     }
+
+    pix2.setDevicePixelRatio(ratio);
     *pix = pix2;
 }
 
